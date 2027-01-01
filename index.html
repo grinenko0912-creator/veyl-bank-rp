@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VEYL BANK — Virtual RP Banking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            veyl: {
+              bg: '#000000',
+              surface: '#111111',
+              card: '#1C1C1E',
+              elevated: '#2C2C2E',
+              border: 'rgba(255,255,255,0.08)',
+              muted: '#8E8E93',
+              green: '#30D158',
+              red: '#FF453A',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #18181b 0%, #050505 55%, #000000 100%);
+      color: #ffffff;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2C2C2E; border-radius: 9999px; }
+    /* Tab transitions */
+    .tab-pane {
+      animation: fadeSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* 3D Card Flip */
+    .card-scene {
+      perspective: 1200px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 22px;
+      overflow: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+    /* Subtle press feedback */
+    .pressable:active {
+      transform: scale(0.96);
+    }
+    .pressable {
+      transition: transform 0.14s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+    /* Glassmorphism nav */
+    .glass-nav {
+      background: rgba(17, 17, 17, 0.82);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    /* Card gradients */
+    .card-obsidian {
+      background: linear-gradient(135deg, #232326 0%, #0d0d0f 55%, #000000 100%);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .card-platinum {
+      background: linear-gradient(135deg, #e5e5ea 0%, #9a9aa0 48%, #3a3a3c 100%);
+      color: #0b0b0c;
+      border: 1px solid rgba(255,255,255,0.45);
+    }
+    .card-stealth {
+      background: linear-gradient(145deg, #16181d 0%, #0b0c0f 50%, #1c1e24 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    /* Hide scrollbar for horizontal carousel */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex items-center justify-center sm:py-6 sm:px-4">
+
+  <!-- Toast Container (Telegram Bot style alerts) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-[390px] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Smartphone App Shell -->
+  <div id="app-shell" class="relative w-full sm:w-[412px] h-[100dvh] sm:h-[860px] bg-black sm:rounded-[44px] sm:border-[6px] sm:border-[#242426] sm:shadow-[0_30px_100px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden">
+
+    <!-- Top Status / Header Bar -->
+    <header class="shrink-0 px-5 pt-4 pb-3 flex items-center justify-between bg-black/90 backdrop-blur-md z-30 border-b border-white/5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-extrabold text-sm tracking-tighter shadow-sm">V</div>
+        <div>
+          <div class="text-[13px] font-bold tracking-[0.16em] text-white leading-none">VEYL BANK</div>
+          <div class="text-[10px] text-veyl-muted tracking-wide mt-0.5">Только для RolePlay • USD</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="header-admin-btn" onclick="openAdminModal()" class="pressable hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-veyl-card border border-white/10 text-[11px] font-medium text-white/90 hover:bg-veyl-elevated">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          Admin
+        </button>
+        <button onclick="openNotificationsModal()" class="pressable relative w-9 h-9 rounded-full bg-veyl-card border border-white/10 flex items-center justify-center text-white hover:bg-veyl-elevated" aria-label="Уведомления">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-veyl-green"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-5 pb-28 pt-4 space-y-5">
+      <!-- Dynamic tab content rendered via JS -->
+    </main>
+
+    <!-- Bottom Navigation (5 sections) -->
+    <nav class="glass-nav absolute bottom-0 left-0 right-0 z-30 px-2 pt-2 pb-4 sm:pb-5 flex items-center justify-around">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn pressable flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] font-medium">Home</span>
+      </button>
+      <button onclick="switchTab('cards')" data-tab="cards" class="nav-btn pressable flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-veyl-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        <span class="text-[10px] font-medium">Cards</span>
+      </button>
+      <button onclick="switchTab('transfer')" data-tab="transfer" class="nav-btn pressable flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-veyl-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        <span class="text-[10px] font-medium">Transfer</span>
+      </button>
+      <button onclick="switchTab('history')" data-tab="history" class="nav-btn pressable flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-veyl-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] font-medium">History</span>
+      </button>
+      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn pressable flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-veyl-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <span class="text-[10px] font-medium">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Reusable Modal Container -->
+    <div id="modal-backdrop" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modal-content" class="w-full max-h-[90%] bg-[#141416] border border-white/10 rounded-t-[30px] sm:rounded-[28px] overflow-hidden flex flex-col shadow-2xl tab-pane"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // VEYL BANK — Virtual RP State Management (localStorage persisted)
+    // =========================================================================
+    const STORAGE_KEY = 'veyl_bank_rp_state_v1';
+
+    const DEFAULT_STATE = {
+      currentTab: 'home',
+      currentUserId: 'usr_alex',
+      notificationsEnabled: true,
+      users: [
+        {
+          id: 'usr_alex',
+          name: 'Alex Mercer',
+          rpId: 'RP-90412',
+          telegram: '@alex_rp',
+          telegramId: '749201842',
+          accountNumber: '4081 7840 9921 4820',
+          routingNumber: '021000021',
+          balance: 24850.00,
+          status: 'active',
+          tier: 'VEYL BLACK',
+          joined: '2025-11-12'
+        },
+        {
+          id: 'usr_elena',
+          name: 'Elena Vance',
+          rpId: 'RP-48109',
+          telegram: '@elena_vance',
+          telegramId: '618304912',
+          accountNumber: '4081 3392 1044 7712',
+          routingNumber: '021000021',
+          balance: 18400.50,
+          status: 'active',
+          tier: 'VEYL PLUS',
+          joined: '2025-12-03'
+        },
+        {
+          id: 'usr_marcus',
+          name: 'Marcus Sterling',
+          rpId: 'RP-77231',
+          telegram: '@m_sterling',
+          telegramId: '509112847',
+          accountNumber: '4081 5501 8842 3109',
+          routingNumber: '021000021',
+          balance: 92400.00,
+          status: 'active',
+          tier: 'VEYL BLACK',
+          joined: '2025-09-28'
+        },
+        {
+          id: 'usr_chloe',
+          name: 'Chloe Bennett',
+          rpId: 'RP-31904',
+          telegram: '@chloe_b_rp',
+          telegramId: '883420195',
+          accountNumber: '4081 6120 4490 1288',
+          routingNumber: '021000021',
+          balance: 3120.75,
+          status: 'blocked',
+          tier: 'STANDARD',
+          joined: '2026-01-14'
+        }
+      ],
+      cards: [
+        {
+          id: 'card_1',
+          userId: 'usr_alex',
+          label: 'Primary Black',
+          number: '4532 8910 4421 8842',
+          expiry: '08/29',
+          cvv: '742',
+          design: 'card-obsidian',
+          frozen: false,
+          type: 'DEBIT'
+        },
+        {
+          id: 'card_2',
+          userId: 'usr_alex',
+          label: 'Platinum Reserve',
+          number: '5294 1102 7734 3019',
+          expiry: '12/28',
+          cvv: '318',
+          design: 'card-platinum',
+          frozen: false,
+          type: 'CREDIT'
+        }
+      ],
+      transactions: [
+        {
+          id: 'TXN-88412',
+          type: 'deposit',
+          title: 'Пополнение (RP Казначейство)',
+          counterparty: 'US Treasury RP',
+          amount: 5000.00,
+          direction: 'in',
+          status: 'Completed',
+          date: 'Сегодня, 18:42',
+          userId: 'usr_alex'
+        },
+        {
+          id: 'TXN-88409',
+          type: 'transfer',
+          title: 'Перевод • Elena Vance',
+          counterparty: '@elena_vance',
+          amount: 650.00,
+          direction: 'out',
+          status: 'Completed',
+          date: 'Сегодня, 14:15',
+          userId: 'usr_alex'
+        },
+        {
+          id: 'TXN-88394',
+          type: 'withdraw',
+          title: 'Снятие наличных RP',
+          counterparty: 'ATM • Downtown Los Santos',
+          amount: 1200.00,
+          direction: 'out',
+          status: 'Completed',
+          date: 'Вчера, 21:04',
+          userId: 'usr_alex'
+        },
+        {
+          id: 'TXN-88371',
+          type: 'transfer',
+          title: 'Входящий • Marcus Sterling',
+          counterparty: '@m_sterling',
+          amount: 3400.00,
+          direction: 'in',
+          status: 'Completed',
+          date: '28 дек, 16:30',
+          userId: 'usr_alex'
+        }
+      ],
+      notifications: [
+        { id: 'n1', title: 'Telegram Bot • VEYL BANK', text: 'Пополнение на сумму $5,000.00 подтверждено.', time: '18:42', read: false },
+        { id: 'n2', title: 'Перевод выполнен', text: 'Вы отправили $650.00 пользователю Elena Vance (@elena_vance).', time: '14:15', read: false },
+        { id: 'n3', title: 'Безопасность', text: 'Ваш Telegram ID 749201842 успешно привязан.', time: 'Вчера', read: true }
+      ],
+      adminLogs: [
+        { id: 'AL-101', admin: 'System', action: 'Инициализация RP-базы VEYL BANK', time: '2026-12-30 12:00' },
+        { id: 'AL-102', admin: 'Admin @alex_rp', action: 'Блокировка счёта Chloe Bennett (RP-31904)', time: '2026-12-31 09:20' }
+      ],
+      ui: {
+        transferMode: 'transfer', // transfer | deposit | withdraw
+        historyFilter: 'all',
+        historySearch: '',
+        flippedCards: {},
+        adminTab: 'users',
+        adminSearch: ''
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed, ui: { ...DEFAULT_STATE.ui, ...(parsed.ui || {}) } };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state to localStorage');
+      }
+    }
+
+    function currentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || state.users[0];
+    }
+
+    function formatUSD(amount) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(amount);
+    }
+
+    function nowTime() {
+      const d = new Date();
+      return 'Сегодня, ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function randomId(prefix) {
+      return `${prefix}-${Math.floor(10000 + Math.random() * 90000)}`;
+    }
+
+    function copyText(text, label = 'Скопировано') {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.position = 'absolute';
+      el.style.left = '-9999px';
+      document.body.appendChild(el);
+      el.select();
+      try {
+        document.execCommand('copy');
+        showToast('VEYL BANK', `${label}: ${text}`, 'neutral');
+      } catch (e) {
+        showToast('Ошибка', 'Не удалось скопировать текст', 'error');
+      }
+      document.body.removeChild(el);
+    }
+
+    function showToast(title, message, variant = 'tg') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const accent =
+        variant === 'success' ? 'border-veyl-green/40 bg-[#111913]/95' :
+        variant === 'error' ? 'border-veyl-red/40 bg-[#1b1111]/95' :
+        variant === 'tg' ? 'border-sky-400/35 bg-[#11161d]/95' :
+        'border-white/15 bg-[#18181b]/95';
+      const dotColor =
+        variant === 'success' ? 'bg-veyl-green' :
+        variant === 'error' ? 'bg-veyl-red' :
+        variant === 'tg' ? 'bg-sky-400' : 'bg-white';
+
+      toast.className = `pointer-events-auto border ${accent} backdrop-blur-xl rounded-2xl px-4 py-3 shadow-2xl flex items-start gap-3 transition-all duration-300 opacity-0 -translate-y-3`;
+      toast.innerHTML = `
+        <span class="mt-1.5 w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+        <div class="min-w-0 flex-1">
+          <div class="text-[11px] font-semibold tracking-wide text-white/90">${title}</div>
+          <div class="text-[12px] text-white/75 leading-snug mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', '-translate-y-3');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function pushNotification(title, text) {
+      state.notifications.unshift({
+        id: randomId('n'),
+        title,
+        text,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        read: false
+      });
+      updateNotifDot();
+      if (state.notificationsEnabled) {
+        showToast(title, text, 'tg');
+      }
+      saveState();
+    }
+
+    function updateNotifDot() {
+      const dot = document.getElementById('notif-dot');
+      if (!dot) return;
+      const hasUnread = state.notifications.some(n => !n.read);
+      dot.classList.toggle('hidden', !hasUnread);
+    }
+
+    // =========================================================================
+    // Navigation & Rendering
+    // =========================================================================
+    function switchTab(tab, extraMode = null) {
+      state.currentTab = tab;
+      if (tab === 'transfer' && extraMode) {
+        state.ui.transferMode = extraMode;
+      }
+      saveState();
+      updateNavUI();
+      renderMain();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function updateNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.currentTab;
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-veyl-muted', !active);
+        btn.classList.toggle('bg-white/10', active);
+      });
+    }
+
+    function renderMain() {
+      const el = document.getElementById('main-content');
+      updateNotifDot();
+      switch (state.currentTab) {
+        case 'home': el.innerHTML = renderHome(); break;
+        case 'cards': el.innerHTML = renderCards(); break;
+        case 'transfer': el.innerHTML = renderTransfer(); break;
+        case 'history': el.innerHTML = renderHistory(); break;
+        case 'profile': el.innerHTML = renderProfile(); break;
+      }
+    }
+
+    // ---------- HOME ----------
+    function renderHome() {
+      const user = currentUser();
+      const recentTx = state.transactions.slice(0, 4);
+      const isBlocked = user.status === 'blocked';
+
+      return `
+        <div class="tab-pane space-y-5">
+          <!-- Greeting -->
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs text-veyl-muted">Добро пожаловать,</div>
+              <h1 class="text-xl font-bold tracking-tight mt-0.5">${user.name}</h1>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase ${isBlocked ? 'bg-veyl-red/15 text-veyl-red border border-veyl-red/30' : 'bg-white/10 text-white/90 border border-white/10'}">
+              ${isBlocked ? 'Заблокирован' : user.tier}
+            </span>
+          </div>
+
+          <!-- Balance Hero Card -->
+          <div class="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1c1c1f] via-[#111113] to-[#0a0a0c] border border-white/10 p-5 shadow-xl">
+            <div class="absolute -top-12 -right-12 w-36 h-36 rounded-full bg-white/[0.04] blur-2xl pointer-events-none"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-veyl-muted font-medium">Доступный баланс (USD)</span>
+              <span class="text-[11px] font-mono text-white/50">Checking • RP</span>
+            </div>
+            <div class="text-[36px] font-bold tracking-tight tabular-nums mt-1.5 leading-none">
+              ${formatUSD(user.balance)}
+            </div>
+
+            <!-- Copyable Account & Routing -->
+            <div class="mt-5 pt-4 border-t border-white/10 grid grid-cols-1 gap-2.5">
+              <button onclick="copyText('${user.accountNumber}', 'Номер счёта')" class="pressable w-full flex items-center justify-between bg-black/40 hover:bg-black/60 border border-white/5 rounded-xl px-3.5 py-2.5 text-left">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-veyl-muted">Account Number</div>
+                  <div class="text-[13px] font-mono text-white/95 tracking-wide mt-0.5">${user.accountNumber}</div>
+                </div>
+                <svg class="w-4 h-4 text-veyl-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              </button>
+              <button onclick="copyText('${user.routingNumber}', 'Routing Number')" class="pressable w-full flex items-center justify-between bg-black/40 hover:bg-black/60 border border-white/5 rounded-xl px-3.5 py-2.5 text-left">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-veyl-muted">Routing Number (US)</div>
+                  <div class="text-[13px] font-mono text-white/95 tracking-wide mt-0.5">${user.routingNumber}</div>
+                </div>
+                <svg class="w-4 h-4 text-veyl-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="grid grid-cols-4 gap-2.5">
+            <button onclick="switchTab('transfer', 'transfer')" class="pressable flex flex-col items-center gap-1.5">
+              <div class="w-14 h-14 rounded-2xl bg-white text-black flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+              </div>
+              <span class="text-[11px] text-white/90 font-medium">Перевести</span>
+            </button>
+            <button onclick="switchTab('transfer', 'deposit')" class="pressable flex flex-col items-center gap-1.5">
+              <div class="w-14 h-14 rounded-2xl bg-veyl-card border border-white/10 text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              </div>
+              <span class="text-[11px] text-white/90 font-medium">Пополнить</span>
+            </button>
+            <button onclick="switchTab('transfer', 'withdraw')" class="pressable flex flex-col items-center gap-1.5">
+              <div class="w-14 h-14 rounded-2xl bg-veyl-card border border-white/10 text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+              </div>
+              <span class="text-[11px] text-white/90 font-medium">Снять</span>
+            </button>
+            <button onclick="openNewCardModal()" class="pressable flex flex-col items-center gap-1.5">
+              <div class="w-14 h-14 rounded-2xl bg-veyl-card border border-white/10 text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              </div>
+              <span class="text-[11px] text-white/90 font-medium">Карта</span>
+            </button>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-white">Последние операции</h2>
+              <button onclick="switchTab('history')" class="text-xs text-veyl-muted hover:text-white transition">Все →</button>
+            </div>
+            <div class="bg-veyl-surface border border-white/10 rounded-[24px] divide-y divide-white/5 overflow-hidden">
+              ${recentTx.length ? recentTx.map(tx => renderTxRow(tx)).join('') : `<div class="p-6 text-center text-xs text-veyl-muted">Операций пока нет</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTxRow(tx) {
+      const isIn = tx.direction === 'in';
+      const color = isIn ? 'text-veyl-green' : 'text-white';
+      const sign = isIn ? '+' : '−';
+      const iconBg = isIn ? 'bg-veyl-green/15 text-veyl-green' : 'bg-white/10 text-white';
+      const icon = isIn
+        ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>`
+        : tx.type === 'withdraw'
+        ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>`
+        : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>`;
+
+      return `
+        <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center shrink-0">${icon}</div>
+            <div class="min-w-0">
+              <div class="text-[13px] font-medium text-white truncate">${tx.title}</div>
+              <div class="text-[11px] text-veyl-muted truncate">${tx.date} • ${tx.id}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[13px] font-semibold tabular-nums ${color}">${sign}${formatUSD(tx.amount)}</div>
+            <div class="text-[10px] text-veyl-muted">${tx.status}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------- CARDS ----------
+    function renderCards() {
+      const user = currentUser();
+      const myCards = state.cards.filter(c => c.userId === user.id);
+
+      return `
+        <div class="tab-pane space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold tracking-tight">Виртуальные карты</h1>
+              <p class="text-xs text-veyl-muted mt-0.5">Нажмите на карту, чтобы показать CVV</p>
+            </div>
+            <span class="text-xs font-mono text-veyl-muted">${myCards.length} шт.</span>
+          </div>
+
+          <div class="space-y-4">
+            ${myCards.map(card => {
+              const flipped = !!state.ui.flippedCards[card.id];
+              const isLight = card.design === 'card-platinum';
+              const textMain = isLight ? 'text-black' : 'text-white';
+              const textSub = isLight ? 'text-black/60' : 'text-white/55';
+              return `
+                <div class="space-y-2.5">
+                  <div class="card-scene h-[205px] w-full cursor-pointer" onclick="toggleFlipCard('${card.id}')">
+                    <div class="card-inner ${flipped ? 'is-flipped' : ''}">
+                      <!-- Front -->
+                      <div class="card-face ${card.design} p-5 flex flex-col justify-between shadow-2xl ${card.frozen ? 'opacity-50 grayscale' : ''}">
+                        <div class="flex items-center justify-between">
+                          <div>
+                            <div class="text-[11px] font-bold tracking-[0.18em] ${textMain}">VEYL BANK</div>
+                            <div class="text-[10px] ${textSub} mt-0.5">${card.label} • ${card.type}</div>
+                          </div>
+                          ${card.frozen
+                            ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-semibold">FROZEN</span>`
+                            : `<div class="w-9 h-6 rounded-md border ${isLight ? 'border-black/25 bg-black/10' : 'border-white/25 bg-white/10'}"></div>`
+                          }
+                        </div>
+                        <div>
+                          <div class="text-[19px] font-mono tracking-[0.14em] ${textMain}">${card.number}</div>
+                          <div class="flex items-center justify-between mt-4">
+                            <div>
+                              <div class="text-[9px] uppercase tracking-widest ${textSub}">Card Holder</div>
+                              <div class="text-xs font-semibold uppercase tracking-wider ${textMain} mt-0.5">${user.name}</div>
+                            </div>
+                            <div class="text-right">
+                              <div class="text-[9px] uppercase tracking-widest ${textSub}">Valid Thru</div>
+                              <div class="text-xs font-mono font-semibold ${textMain} mt-0.5">${card.expiry}</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- Back -->
+                      <div class="card-face card-back ${card.design} flex flex-col justify-between py-5 shadow-2xl">
+                        <div class="w-full h-10 ${isLight ? 'bg-black/80' : 'bg-black'} mt-2"></div>
+                        <div class="px-5 space-y-3">
+                          <div class="flex items-center justify-between bg-white/90 text-black rounded-lg px-3 py-2">
+                            <span class="text-[10px] uppercase tracking-wider text-black/60 font-semibold">CVV / CVC</span>
+                            <span class="font-mono text-sm font-bold tracking-widest">${card.cvv}</span>
+                          </div>
+                          <div class="flex items-center justify-between text-[11px] ${textSub}">
+                            <span>Exp: ${card.expiry}</span>
+                            <span>Только для RolePlay</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Card Controls -->
+                  <div class="grid grid-cols-3 gap-2">
+                    <button onclick="copyText('${card.number.replace(/\s+/g, '')}', 'Номер карты')" class="pressable py-2.5 rounded-xl bg-veyl-card border border-white/10 text-xs font-medium text-white">Копировать</button>
+                    <button onclick="toggleFreezeCard('${card.id}')" class="pressable py-2.5 rounded-xl bg-veyl-card border border-white/10 text-xs font-medium ${card.frozen ? 'text-sky-400' : 'text-white'}">${card.frozen ? 'Разморозить' : 'Заморозить'}</button>
+                    <button onclick="toggleFlipCard('${card.id}')" class="pressable py-2.5 rounded-xl bg-veyl-card border border-white/10 text-xs font-medium text-white">CVV</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <button onclick="openNewCardModal()" class="pressable w-full py-4 rounded-2xl bg-white text-black font-semibold text-sm flex items-center justify-center gap-2 shadow-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Создать виртуальную карту
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleFlipCard(cardId) {
+      state.ui.flippedCards[cardId] = !state.ui.flippedCards[cardId];
+      renderMain();
+    }
+
+    function toggleFreezeCard(cardId) {
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      card.frozen = !card.frozen;
+      pushNotification('Telegram Bot • VEYL BANK', `Карта «${card.label}» ${card.frozen ? 'заморожена' : 'разморожена'}.`);
+      saveState();
+      renderMain();
+    }
+
+    // ---------- TRANSFER ----------
+    function renderTransfer() {
+      const user = currentUser();
+      const mode = state.ui.transferMode;
+      const otherUsers = state.users.filter(u => u.id !== user.id);
+
+      return `
+        <div class="tab-pane space-y-5">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">Операции</h1>
+            <p class="text-xs text-veyl-muted mt-0.5">Баланс: <span class="text-white font-semibold tabular-nums">${formatUSD(user.balance)}</span></p>
+          </div>
+
+          <!-- Segmented Control -->
+          <div class="grid grid-cols-3 bg-veyl-surface border border-white/10 rounded-2xl p-1 gap-1">
+            <button onclick="setTransferMode('transfer')" class="pressable py-2.5 rounded-xl text-xs font-semibold ${mode === 'transfer' ? 'bg-white text-black' : 'text-veyl-muted'}">Перевод</button>
+            <button onclick="setTransferMode('deposit')" class="pressable py-2.5 rounded-xl text-xs font-semibold ${mode === 'deposit' ? 'bg-white text-black' : 'text-veyl-muted'}">Пополнить</button>
+            <button onclick="setTransferMode('withdraw')" class="pressable py-2.5 rounded-xl text-xs font-semibold ${mode === 'withdraw' ? 'bg-white text-black' : 'text-veyl-muted'}">Снять</button>
+          </div>
+
+          <form onsubmit="handleTransactionSubmit(event)" class="bg-veyl-surface border border-white/10 rounded-[26px] p-5 space-y-4">
+            ${mode === 'transfer' ? `
+              <div class="space-y-2">
+                <label class="text-xs text-veyl-muted font-medium">Получатель (RP клиент)</label>
+                <select id="tx-recipient" class="w-full bg-veyl-card border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-white/40">
+                  ${otherUsers.map(u => `<option value="${u.id}">${u.name} (${u.telegram}) • ${u.status === 'blocked' ? 'Заблокирован' : u.rpId}</option>`).join('')}
+                </select>
+              </div>
+              <div class="space-y-2">
+                <label class="text-xs text-veyl-muted font-medium">Комментарий (необязательно)</label>
+                <input id="tx-note" type="text" placeholder="Оплата услуг / RP сделка" class="w-full bg-veyl-card border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40" />
+              </div>
+            ` : mode === 'deposit' ? `
+              <div class="p-3.5 rounded-xl bg-veyl-card border border-white/5 text-xs text-white/80 leading-relaxed">
+                Виртуальное пополнение счёта <span class="font-mono text-white">${user.accountNumber}</span> через систему RP-казначейства.
+              </div>
+            ` : `
+              <div class="p-3.5 rounded-xl bg-veyl-card border border-white/5 text-xs text-white/80 leading-relaxed">
+                Снятие виртуальных средств USD со счёта в банкомате RP.
+              </div>
+            `}
+
+            <div class="space-y-2">
+              <label class="text-xs text-veyl-muted font-medium">Сумма (USD $)</label>
+              <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-semibold text-veyl-muted">$</span>
+                <input id="tx-amount" type="number" step="0.01" min="1" required placeholder="0.00" class="w-full bg-black border border-white/15 rounded-2xl pl-9 pr-4 py-4 text-2xl font-bold tabular-nums text-white placeholder:text-white/25 focus:outline-none focus:border-white/50" />
+              </div>
+              <div class="flex gap-2 pt-1">
+                ${[100, 500, 1000, 5000].map(val => `
+                  <button type="button" onclick="document.getElementById('tx-amount').value='${val}'" class="pressable flex-1 py-1.5 rounded-lg bg-veyl-card border border-white/5 text-[11px] font-medium text-white/80 hover:bg-veyl-elevated">$${val}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button type="submit" class="pressable w-full py-4 rounded-2xl bg-white text-black font-semibold text-sm shadow-lg mt-2">
+              ${mode === 'transfer' ? 'Подтвердить перевод' : mode === 'deposit' ? 'Пополнить счёт' : 'Снять средства'}
+            </button>
+          </form>
+
+          <div class="flex items-center justify-center gap-2 text-[11px] text-veyl-muted">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Подтверждение дублируется в Telegram-боте (симуляция)
+          </div>
+        </div>
+      `;
+    }
+
+    function setTransferMode(mode) {
+      state.ui.transferMode = mode;
+      renderMain();
+    }
+
+    function handleTransactionSubmit(e) {
+      e.preventDefault();
+      const user = currentUser();
+      if (user.status === 'blocked') {
+        showToast('Счёт заблокирован', 'Операции недоступны. Обратитесь к администратору RP.', 'error');
+        return;
+      }
+      const mode = state.ui.transferMode;
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Ошибка', 'Введите корректную сумму.', 'error');
+        return;
+      }
+
+      if (mode === 'transfer') {
+        const recipientId = document.getElementById('tx-recipient').value;
+        const recipient = state.users.find(u => u.id === recipientId);
+        if (!recipient) return;
+        if (recipient.status === 'blocked') {
+          showToast('Отклонено', `Счёт получателя ${recipient.name} заблокирован.`, 'error');
+          return;
+        }
+        if (amount > user.balance) {
+          showToast('Недостаточно средств', `Доступно: ${formatUSD(user.balance)}`, 'error');
+          return;
+        }
+        user.balance = +(user.balance - amount).toFixed(2);
+        recipient.balance = +(recipient.balance + amount).toFixed(2);
+        state.transactions.unshift({
+          id: randomId('TXN'),
+          type: 'transfer',
+          title: `Перевод • ${recipient.name}`,
+          counterparty: recipient.telegram,
+          amount,
+          direction: 'out',
+          status: 'Completed',
+          date: nowTime(),
+          userId: user.id
+        });
+        pushNotification('Telegram Bot • VEYL BANK', `Перевод ${formatUSD(amount)} для ${recipient.name} (${recipient.telegram}) подтверждён.`);
+      } else if (mode === 'deposit') {
+        user.balance = +(user.balance + amount).toFixed(2);
+        state.transactions.unshift({
+          id: randomId('TXN'),
+          type: 'deposit',
+          title: 'Пополнение счёта (RP)',
+          counterparty: 'US Treasury RP',
+          amount,
+          direction: 'in',
+          status: 'Completed',
+          date: nowTime(),
+          userId: user.id
+        });
+        pushNotification('Telegram Bot • VEYL BANK', `Пополнение на сумму ${formatUSD(amount)} успешно зачислено.`);
+      } else {
+        if (amount > user.balance) {
+          showToast('Недостаточно средств', `Доступно: ${formatUSD(user.balance)}`, 'error');
+          return;
+        }
+        user.balance = +(user.balance - amount).toFixed(2);
+        state.transactions.unshift({
+          id: randomId('TXN'),
+          type: 'withdraw',
+          title: 'Снятие виртуальных средств',
+          counterparty: 'ATM • VEYL Cash',
+          amount,
+          direction: 'out',
+          status: 'Completed',
+          date: nowTime(),
+          userId: user.id
+        });
+        pushNotification('Telegram Bot • VEYL BANK', `Снятие ${formatUSD(amount)} выполнено успешно.`);
+      }
+
+      saveState();
+      switchTab('home');
+    }
+
+    // ---------- HISTORY ----------
+    function renderHistory() {
+      const filter = state.ui.historyFilter;
+      const search = (state.ui.historySearch || '').toLowerCase();
+
+      const filtered = state.transactions.filter(tx => {
+        const matchFilter = filter === 'all' || tx.type === filter;
+        const matchSearch = !search || tx.title.toLowerCase().includes(search) || tx.counterparty.toLowerCase().includes(search) || tx.id.toLowerCase().includes(search);
+        return matchFilter && matchSearch;
+      });
+
+      return `
+        <div class="tab-pane space-y-4">
+          <h1 class="text-xl font-bold tracking-tight">История транзакций</h1>
+
+          <input
+            type="text"
+            value="${state.ui.historySearch}"
+            oninput="state.ui.historySearch = this.value; renderHistoryListOnly();"
+            placeholder="Поиск по имени, @telegram или ID..."
+            class="w-full bg-veyl-surface border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/35"
+          />
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${[
+              ['all', 'Все'],
+              ['deposit', 'Пополнения'],
+              ['transfer', 'Переводы'],
+              ['withdraw', 'Снятия']
+            ].map(([key, label]) => `
+              <button onclick="state.ui.historyFilter='${key}'; renderMain();" class="pressable shrink-0 px-3.5 py-2 rounded-full text-xs font-medium ${filter === key ? 'bg-white text-black' : 'bg-veyl-card text-veyl-muted border border-white/10'}">${label}</button>
+            `).join('')}
+          </div>
+
+          <div id="history-list-container" class="bg-veyl-surface border border-white/10 rounded-[24px] divide-y divide-white/5 overflow-hidden">
+            ${filtered.length ? filtered.map(tx => renderTxRow(tx)).join('') : `<div class="p-8 text-center text-xs text-veyl-muted">Транзакции не найдены</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistoryListOnly() {
+      const container = document.getElementById('history-list-container');
+      if (!container) return;
+      const filter = state.ui.historyFilter;
+      const search = (state.ui.historySearch || '').toLowerCase();
+      const filtered = state.transactions.filter(tx => {
+        const matchFilter = filter === 'all' || tx.type === filter;
+        const matchSearch = !search || tx.title.toLowerCase().includes(search) || tx.counterparty.toLowerCase().includes(search) || tx.id.toLowerCase().includes(search);
+        return matchFilter && matchSearch;
+      });
+      container.innerHTML = filtered.length ? filtered.map(tx => renderTxRow(tx)).join('') : `<div class="p-8 text-center text-xs text-veyl-muted">Транзакции не найдены</div>`;
+    }
+
+    // ---------- PROFILE ----------
+    function renderProfile() {
+      const user = currentUser();
+      const initials = user.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+
+      return `
+        <div class="tab-pane space-y-5">
+          <h1 class="text-xl font-bold tracking-tight">Профиль клиента</h1>
+
+          <!-- User Hero -->
+          <div class="bg-veyl-surface border border-white/10 rounded-[26px] p-5 flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-white to-[#8e8e93] text-black flex items-center justify-center font-extrabold text-xl shrink-0">
+              ${initials}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-lg font-bold truncate">${user.name}</div>
+              <div class="text-xs text-veyl-muted font-mono mt-0.5">${user.rpId} • ${user.telegram}</div>
+              <div class="mt-2 flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${user.status === 'blocked' ? 'bg-veyl-red/15 text-veyl-red' : 'bg-veyl-green/15 text-veyl-green'}">
+                  ${user.status === 'blocked' ? 'Счёт заблокирован' : 'Активен'}
+                </span>
+                <span class="text-[10px] text-veyl-muted">с ${user.joined}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Telegram Integration Card -->
+          <div class="bg-veyl-surface border border-white/10 rounded-[24px] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>
+                </div>
+                <div>
+                  <div class="text-sm font-semibold">Telegram Bot ID</div>
+                  <div class="text-xs font-mono text-veyl-muted">${user.telegramId} • Привязан</div>
+                </div>
+              </div>
+              <button onclick="copyText('/link ${user.rpId}-${user.telegramId.slice(-4)}', 'Код привязки')" class="pressable px-3 py-1.5 rounded-xl bg-veyl-card border border-white/10 text-xs font-medium">Код</button>
+            </div>
+          </div>
+
+          <!-- Settings & Actions -->
+          <div class="bg-veyl-surface border border-white/10 rounded-[24px] divide-y divide-white/5 overflow-hidden">
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <span class="text-sm">Уведомления Telegram</span>
+              <button onclick="toggleNotifications()" class="pressable w-12 h-7 rounded-full p-1 transition ${state.notificationsEnabled ? 'bg-veyl-green' : 'bg-veyl-elevated'}">
+                <div class="w-5 h-5 rounded-full bg-white transition-transform ${state.notificationsEnabled ? 'translate-x-5' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+            <button onclick="openNewAccountModal()" class="pressable w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.02]">
+              <span class="text-sm">Создать новый RP счёт</span>
+              <span class="text-veyl-muted">→</span>
+            </button>
+            <button onclick="openAdminModal()" class="pressable w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.02]">
+              <span class="text-sm font-semibold text-white">Панель администратора</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-mono">ADMIN</span>
+            </button>
+          </div>
+
+          <div class="text-center text-[11px] text-veyl-muted px-4 leading-relaxed">
+            VEYL BANK — исключительно виртуальный банк для RolePlay-проекта. Реальные платежи не поддерживаются.
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleNotifications() {
+      state.notificationsEnabled = !state.notificationsEnabled;
+      saveState();
+      renderMain();
+      showToast('Настройки', `Уведомления ${state.notificationsEnabled ? 'включены' : 'выключены'}`, 'neutral');
+    }
+
+    // =========================================================================
+    // Modals (New Card, New Account, Notifications, Admin Panel)
+    // =========================================================================
+    function openModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function openNotificationsModal() {
+      state.notifications.forEach(n => n.read = true);
+      updateNotifDot();
+      saveState();
+      openModal(`
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-base font-bold">Уведомления</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-veyl-card flex items-center justify-center text-white/70">✕</button>
+        </div>
+        <div class="overflow-y-auto divide-y divide-white/5 p-2">
+          ${state.notifications.map(n => `
+            <div class="p-3.5 rounded-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">${n.title}</span>
+                <span class="text-[10px] text-veyl-muted">${n.time}</span>
+              </div>
+              <p class="text-xs text-white/70 mt-1">${n.text}</p>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    function openNewCardModal() {
+      openModal(`
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-base font-bold">Новая виртуальная карта</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-veyl-card flex items-center justify-center text-white/70">✕</button>
+        </div>
+        <form onsubmit="createVirtualCard(event)" class="p-5 space-y-4">
+          <div>
+            <label class="text-xs text-veyl-muted block mb-1.5">Название карты</label>
+            <input id="new-card-label" required type="text" placeholder="Например: Business RP" class="w-full bg-veyl-card border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-white/40" />
+          </div>
+          <div>
+            <label class="text-xs text-veyl-muted block mb-1.5">Дизайн</label>
+            <select id="new-card-design" class="w-full bg-veyl-card border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none">
+              <option value="card-obsidian">Obsidian Black (Матовый чёрный)</option>
+              <option value="card-platinum">Platinum Silver (Серебряный)</option>
+              <option value="card-stealth">Stealth Graphite (Тёмно-серый)</option>
+            </select>
+          </div>
+          <button type="submit" class="pressable w-full py-3.5 rounded-2xl bg-white text-black font-semibold text-sm">Выпустить карту</button>
+        </form>
+      `);
+    }
+
+    function createVirtualCard(e) {
+      e.preventDefault();
+      const label = document.getElementById('new-card-label').value.trim();
+      const design = document.getElementById('new-card-design').value;
+      const num = `4532 ${Math.floor(1000+Math.random()*9000)} ${Math.floor(1000+Math.random()*9000)} ${Math.floor(1000+Math.random()*9000)}`;
+      const cvv = String(Math.floor(100 + Math.random() * 900));
+      state.cards.unshift({
+        id: randomId('card'),
+        userId: currentUser().id,
+        label,
+        number: num,
+        expiry: '12/30',
+        cvv,
+        design,
+        frozen: false,
+        type: 'DEBIT'
+      });
+      pushNotification('Telegram Bot • VEYL BANK', `Выпущена новая виртуальная карта «${label}».`);
+      closeModal();
+      switchTab('cards');
+    }
+
+    function openNewAccountModal() {
+      openModal(`
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-base font-bold">Создать RP счёт</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-veyl-card flex items-center justify-center text-white/70">✕</button>
+        </div>
+        <form onsubmit="createNewRPAccount(event)" class="p-5 space-y-4">
+          <div>
+            <label class="text-xs text-veyl-muted block mb-1.5">Имя клиента (RP)</label>
+            <input id="new-acc-name" required type="text" placeholder="Jordan Blake" class="w-full bg-veyl-card border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-veyl-muted block mb-1.5">Telegram @username</label>
+            <input id="new-acc-tg" required type="text" placeholder="@jordan_rp" class="w-full bg-veyl-card border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none" />
+          </div>
+          <button type="submit" class="pressable w-full py-3.5 rounded-2xl bg-white text-black font-semibold text-sm">Открыть счёт</button>
+        </form>
+      `);
+    }
+
+    function createNewRPAccount(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-acc-name').value.trim();
+      const tgRaw = document.getElementById('new-acc-tg').value.trim();
+      const telegram = tgRaw.startsWith('@') ? tgRaw : '@' + tgRaw;
+      const newUser = {
+        id: randomId('usr'),
+        name,
+        rpId: `RP-${Math.floor(10000+Math.random()*90000)}`,
+        telegram,
+        telegramId: String(Math.floor(100000000 + Math.random() * 899999999)),
+        accountNumber: `4081 ${Math.floor(1000+Math.random()*9000)} ${Math.floor(1000+Math.random()*9000)} ${Math.floor(1000+Math.random()*9000)}`,
+        routingNumber: '021000021',
+        balance: 1000.00,
+        status: 'active',
+        tier: 'STANDARD',
+        joined: new Date().toISOString().slice(0, 10)
+      };
+      state.users.push(newUser);
+      logAdminAction(`Создан новый RP-счёт: ${name} (${newUser.rpId})`);
+      pushNotification('Telegram Bot • VEYL BANK', `Счёт для ${name} (${telegram}) создан. Стартовый бонус: $1,000.00.`);
+      closeModal();
+      saveState();
+      renderMain();
+    }
+
+    // ---------- ADMIN PANEL ----------
+    function logAdminAction(action) {
+      state.adminLogs.unshift({
+        id: randomId('AL'),
+        admin: `Admin ${currentUser().telegram}`,
+        action,
+        time: new Date().toISOString().replace('T', ' ').slice(0, 16)
+      });
+    }
+
+    function openAdminModal() {
+      const tab = state.ui.adminTab;
+      const content =
+        tab === 'users' ? renderAdminUsers() :
+        tab === 'tx' ? renderAdminTx() :
+        renderAdminLogs();
+
+      openModal(`
+        <div class="p-4 border-b border-white/10 flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="text-base font-bold">Панель администратора</h3>
+            <p class="text-[10px] text-veyl-muted">Управление RP-экономикой VEYL BANK</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-veyl-card flex items-center justify-center text-white/70">✕</button>
+        </div>
+        <div class="px-4 pt-3 pb-2 flex gap-2 shrink-0 border-b border-white/5">
+          <button onclick="state.ui.adminTab='users'; openAdminModal();" class="pressable px-3 py-1.5 rounded-full text-xs font-medium ${tab==='users' ? 'bg-white text-black' : 'bg-veyl-card text-veyl-muted'}">Клиенты</button>
+          <button onclick="state.ui.adminTab='tx'; openAdminModal();" class="pressable px-3 py-1.5 rounded-full text-xs font-medium ${tab==='tx' ? 'bg-white text-black' : 'bg-veyl-card text-veyl-muted'}">Транзакции</button>
+          <button onclick="state.ui.adminTab='logs'; openAdminModal();" class="pressable px-3 py-1.5 rounded-full text-xs font-medium ${tab==='logs' ? 'bg-white text-black' : 'bg-veyl-card text-veyl-muted'}">Журнал</button>
+        </div>
+        <div class="overflow-y-auto p-4 space-y-3 flex-1">
+          ${content}
+        </div>
+      `);
+    }
+
+    function renderAdminUsers() {
+      return state.users.map(u => `
+        <div class="bg-veyl-card border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-semibold">${u.name}</div>
+              <div class="text-[11px] text-veyl-muted font-mono">${u.rpId} • ${u.telegram}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${u.status === 'blocked' ? 'bg-veyl-red/20 text-veyl-red' : 'bg-veyl-green/15 text-veyl-green'}">${u.status === 'blocked' ? 'BLOCKED' : 'ACTIVE'}</span>
+          </div>
+          <div class="text-base font-bold tabular-nums">${formatUSD(u.balance)}</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="adminAdjustBalance('${u.id}', 1000)" class="pressable py-1.5 rounded-lg bg-veyl-green/15 text-veyl-green text-[11px] font-semibold">+$1,000</button>
+            <button onclick="adminAdjustBalance('${u.id}', -500)" class="pressable py-1.5 rounded-lg bg-white/10 text-white text-[11px] font-semibold">−$500</button>
+            <button onclick="adminToggleBlock('${u.id}')" class="pressable py-1.5 rounded-lg ${u.status === 'blocked' ? 'bg-sky-500/20 text-sky-300' : 'bg-veyl-red/15 text-veyl-red'} text-[11px] font-semibold">${u.status === 'blocked' ? 'Разблок.' : 'Блок.'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminTx() {
+      return `<div class="divide-y divide-white/5 bg-veyl-card border border-white/10 rounded-2xl overflow-hidden">${state.transactions.map(renderTxRow).join('')}</div>`;
+    }
+
+    function renderAdminLogs() {
+      return state.adminLogs.map(l => `
+        <div class="bg-veyl-card border border-white/5 rounded-xl p-3">
+          <div class="flex items-center justify-between text-[10px] text-veyl-muted">
+            <span class="font-semibold text-white/80">${l.admin}</span>
+            <span>${l.time}</span>
+          </div>
+          <div class="text-xs text-white/85 mt-1">${l.action}</div>
+        </div>
+      `).join('');
+    }
+
+    function adminAdjustBalance(userId, delta) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      u.balance = Math.max(0, +(u.balance + delta).toFixed(2));
+      logAdminAction(`Изменение баланса ${u.name} (${u.rpId}): ${delta >= 0 ? '+' : ''}${formatUSD(delta)}`);
+      showToast('Админ-действие', `Баланс ${u.name}: ${formatUSD(u.balance)}`, 'success');
+      saveState();
+      openAdminModal();
+      renderMain();
+    }
+
+    function adminToggleBlock(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      u.status = u.status === 'blocked' ? 'active' : 'blocked';
+      logAdminAction(`${u.status === 'blocked' ? 'Блокировка' : 'Разблокировка'} счёта ${u.name} (${u.rpId})`);
+      showToast('Статус изменён', `${u.name}: ${u.status === 'blocked' ? 'заблокирован' : 'активен'}`, 'neutral');
+      saveState();
+      openAdminModal();
+      renderMain();
+    }
+
+    // Boot
+    updateNavUI();
+    renderMain();
+  </script>
+</body>
+</html>
